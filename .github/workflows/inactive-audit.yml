@@ -1,24 +1,39 @@
 name: Annual Inactive User Audit
 on:
   workflow_dispatch:
+    inputs:
+      days:
+        description: Look-back window in days
+        default: "365"
+      main_only:
+        description: Count only commits on main/master
+        type: boolean
+        default: false
 
 jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - name: Find inactive users (365 days)
-        id: audit
-        uses: peter-murray/inactive-users-action@v1
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
         with:
-          token: ${{ secrets.AUDIT_TOKEN }}
-          organization: ${{ github.repository_owner }}
-          activity_days: 365
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Tabulate commits per user
+        env:
+          GITHUB_TOKEN: ${{ secrets.AUDIT_TOKEN }}
+        run: >
+          python user_commit_audit.py
+          --org "${{ github.repository_owner }}"
+          --days "${{ inputs.days }}"
+          ${{ inputs.main_only && '--main-only' || '' }}
 
       - name: Upload Report
         uses: actions/upload-artifact@v4
         with:
-          name: inactive-users-report
-          path: |
-            ${{ steps.audit.outputs.report_csv }}
-            ${{ steps.audit.outputs.report_json }}
+          name: user-commits-report
+          path: user-commits.csv
           if-no-files-found: error
