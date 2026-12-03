@@ -1,0 +1,22 @@
+name: Annual Inactive User Audit
+on:
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find inactive users (365 days)
+        uses: peter-murray/inactive-users-action@v1
+        with:
+          token: ${{ secrets.AUDIT_TOKEN }}
+          organization: ${{ github.repository_owner }}
+          activity_days: 365
+
+      - name: Upload Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: inactive-users-report
+          path: |
+            report.csv
+            report.json
